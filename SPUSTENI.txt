@@ -1,0 +1,36 @@
+Skinwalker — celý projekt, ne jen složka game
+================================================
+
+Rozbal celý zip. Složka src/game sama o sobě hru nespustí.
+Potřebuješ Node.js 22.
+
+  npm install
+  npm run dev
+
+Prohlížeč: http://localhost:8080
+
+Co jsi postrádal a kde to v tomhle zipu je
+------------------------------------------
+
+1) package.json a konfigurace (kořen zipu)
+   package.json
+   package-lock.json
+   tsconfig.json          alias @/* -> ./src/*
+   vite.config.ts
+   src/router.tsx
+   src/routes/__root.tsx
+   src/routes/index.tsx   tady se mountuje GameApp
+   src/styles.css
+
+2) Připojení hráčů
+   src/lib/multiplayer/index.ts
+   src/lib/multiplayer/p2p.ts
+   src/lib/multiplayer/signaling.server.ts
+   src/routes/api/rtc.ts          signalizace místnosti
+
+3) Filtr hlasu
+   src/routes/api/voice-filter.ts
+   volá stejná pravidla jako src/game/filter.ts
+
+Hra samotná zůstává v src/game/.
+Modely a textury jsou v public/.

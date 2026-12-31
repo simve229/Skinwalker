@@ -1,0 +1,18 @@
+Skinwalker
+===========
+
+Noční hra pro prohlížeč, 1–6 hráčů. Tohle je zdrojový kód hry.
+
+Neobsahuje a nevolá Ollamu, Whisper ani nic, co máš stažené na počítači.
+Filtr vět je ve hře (src/game/filter.ts): nechá jen srozumitelnou větu
+bez osobních údajů se skóre aspoň 6.
+
+Spuštění na počítači (potřebuješ Node.js 22):
+
+  npm install
+  npm run dev
+
+Pak otevři v prohlížeči adresu, kterou vypíše příkaz (obvykle http://localhost:8080).
+
+Cvičná směna jde hrát sám. Místnost pro víc lidí: Vytvořit, kód pošli ostatním,
+ti dají Připojit. Oba musí být na stejné adrese.
