@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="cs">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skinwalker</title>
+<style>
+  body { margin: 0; padding: 24px; background: #07090c; color: #d7dee8; font: 18px/1.5 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 440px; margin: auto; }
+  h1 { font-family: Georgia, serif; font-weight: 500; letter-spacing: 0.04em; }
+  p.hint { color: #8b98a8; font-size: 15px; }
+  input, button { box-sizing: border-box; width: 100%; padding: 14px; margin: 6px 0; font: inherit; border-radius: 6px; border: 1px solid #2a3644; background: #121820; color: inherit; }
+  button { background: #c6a15a; color: #07090c; font-weight: 600; cursor: pointer; }
+  button:disabled { opacity: 0.5; cursor: default; }
+  li.mluvi { color: #c45c4a; font-weight: 700; }
+  #stav { min-height: 3em; color: #9fd3e0; }
+</style>
+<main>
+  <h1>Skinwalker</h1>
+  <p class="hint">Sluchátka. Ostatní tě slyší živě. Krátké věty si server pamatuje jen v paměti. Skinwalker je po chvíli pustí dál, jako bys je právě řekl. Vybere je Ollama podle rozhovoru. Po odpojení zmizí.</p>
+  <input id="jmeno" placeholder="Tvoje jméno" maxlength="16">
+  <button id="start">Připojit s mikrofonem</button>
+  <p id="stav"></p>
+  <ul id="hraci"></ul>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const RATE = 16000;
+const dalsi = {};
+
+fetch("/stav")
+  .then((r) => r.json())
+  .then((s) => {
+    $("stav").textContent =
+      "Whisper: " + s.whisper + ". Ollama: " + s.model + ". Až budeš mluvit, model vybírá věty na tomto počítači.";
+  })
+  .catch(() => {});
+
+$("start").onclick = async () => {
+  $("start").disabled = true;
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  ctx.resume();
+  let mic;
+  try {
+    mic = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+    });
+  } catch (e) {
+    $("stav").textContent = "Mikrofon nejde zapnout. Povol ho a otevři stránku přes https nebo localhost.";
+    $("start").disabled = false;
+    return;
+  }
+  const k = new URLSearchParams(location.search).get("k") || "";
+  const ws = new WebSocket(
+    (location.protocol === "https:" ? "wss://" : "ws://") +
+      location.host +
+      "/?k=" +
+      encodeURIComponent(k) +
+      "&jmeno=" +
+      encodeURIComponent($("jmeno").value),
+  );
+  ws.binaryType = "arraybuffer";
+  ws.onopen = () => ($("stav").textContent = "Připojeno. Mluv. Skinwalker čeká, až bude víc hráčů a starší věty.");
+  ws.onclose = (e) =>
+    ($("stav").textContent =
+      e.code === 4001
+        ? "Špatný odkaz, chybí správný kód."
+        : e.code === 4002
+          ? "Hra je plná (6 hráčů)."
+          : "Odpojeno. Obnov stránku.");
+
+  ws.onmessage = (e) => {
+    if (typeof e.data === "string") {
+      $("hraci").replaceChildren(
+        ...JSON.parse(e.data).hraci.map((h) => {
+          const li = document.createElement("li");
+          li.id = "h" + h.id;
+          li.textContent = h.jmeno;
+          return li;
+        }),
+      );
+      return;
+    }
+    const id = new Uint8Array(e.data, 0, 1)[0];
+    const pcm = new Int16Array(e.data, 2);
+    const buf = ctx.createBuffer(1, pcm.length, RATE);
+    const out = buf.getChannelData(0);
+    for (let i = 0; i < pcm.length; i++) out[i] = pcm[i] / 32768;
+    let t = dalsi[id] || 0;
+    if (t < ctx.currentTime) t = ctx.currentTime + 0.12;
+    if (t > ctx.currentTime + 0.8) return;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(ctx.destination);
+    src.start(t);
+    dalsi[id] = t + buf.duration;
+    const li = $("h" + id);
+    if (li) {
+      li.className = "mluvi";
+      clearTimeout(li.t);
+      li.t = setTimeout(() => (li.className = ""), 300);
+    }
+  };
+
+  const zdroj = ctx.createMediaStreamSource(mic);
+  const proc = ctx.createScriptProcessor(2048, 1, 1);
+  let drz = 0;
+  proc.onaudioprocess = (e) => {
+    const vstup = e.inputBuffer.getChannelData(0);
+    let soucet = 0;
+    for (const v of vstup) soucet += v * v;
+    if (Math.sqrt(soucet / vstup.length) > 0.012) drz = 8;
+    if (drz-- <= 0 || ws.readyState !== 1) return;
+    const krok = ctx.sampleRate / RATE;
+    const pcm = new Int16Array(Math.floor(vstup.length / krok));
+    for (let i = 0; i < pcm.length; i++) {
+      const od = Math.floor(i * krok),
+        po = Math.floor((i + 1) * krok);
+      let s = 0;
+      for (let j = od; j < po; j++) s += vstup[j];
+      pcm[i] = Math.max(-1, Math.min(1, s / (po - od))) * 32767;
+    }
+    ws.send(pcm.buffer);
+  };
+  zdroj.connect(proc);
+  proc.connect(ctx.destination);
+};
+</script>
+</html>

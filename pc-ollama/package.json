@@ -1,0 +1,12 @@
+{
+  "name": "skinwalker-ollama",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "8.18.0",
+    "@huggingface/transformers": "3.7.5"
+  }
+}

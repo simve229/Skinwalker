@@ -1,0 +1,32 @@
+Skinwalker — hlas s Ollamou
+============================
+
+Tahle verze běží na tvém počítači. Náhled v chatu Ollamu nevidí.
+
+Potřebuješ:
+  1. Node.js 22 (https://nodejs.org)
+  2. Ollamu s modelem llama3.1:8b
+  3. Pro kamarády přes internet ještě cloudflared (není nutný, když jste na stejné síti)
+
+Jednou v Ollamě:
+  ollama pull llama3.1:8b
+
+Spuštění:
+  dvakrát klikni na start.bat
+  nebo v této složce: npm install a pak npm start
+
+V okně se vypíše odkaz s kódem, třeba:
+  http://localhost:3000/?k=abc123
+
+Ten otevři ty. Kamarádům pošli stejnou adresu. Když použiješ cloudflared,
+vezmi jeho https adresu a na konec přidej /?k= a ten kód.
+
+Co to dělá:
+  - živý hlas jde rovnou ostatním (WebSocket, PCM)
+  - Whisper na tomto PC větu přepíše
+  - Ollama (llama3.1:8b) vybere starší větu, která navazuje na rozhovor
+  - skinwalker ji pustí ostatním, jako by ji ten hráč právě řekl
+  - nahrávky jsou jen v paměti a po odpojení zmizí
+  - nejvýš 6 hráčů
+
+Když Ollama neběží, věta se vybere náhodně a v okně to bude napsané.
